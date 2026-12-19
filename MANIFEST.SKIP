@@ -76,3 +76,4 @@ Module-.*
 ^AGENTS\.md
 ^CLAUDE\.md
 ^\.claude
+^plans/
