@@ -4,4 +4,5 @@ pod_coverage.t
 get_modules.t
 imports.t
 versions.t
+moose.t
 rt/79273.t

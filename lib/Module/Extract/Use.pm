@@ -84,6 +84,10 @@ such as string evals:
 If you want that, you might consider L<Module::ExtractUse> (a confusingly
 similar name).
 
+To also find the modules in the C<extends> and C<with> statements from
+L<Moose> and similar modules, use the L<Module::Extract::Use::Moose>
+subclass.
+
 =cut
 
 =over 4
@@ -195,10 +199,14 @@ sub _get_ppi_for_file {
 	#   my $rc = require Foo;
 	my $expression_loads = $self->_expression_load( $Document );
 
+	# this handles anything that a subclass wants to add
+	my $extra_loads      = $self->_extra_load( $Document );
+
 	my @modules = map { @$_ }
 		$regular_modules,
 		$isa_modules,
-		$expression_loads
+		$expression_loads,
+		$extra_loads
 		;
 
 	return \@modules;
@@ -285,6 +293,8 @@ sub _expression_load {
 	\@modules;
 	}
 
+sub _extra_load { [] }
+
 BEGIN {
 package Module::Extract::Use::Item;
 
@@ -294,6 +304,10 @@ sub pragma  { $_[0]->{pragma}  }
 sub module  { $_[0]->{module}  }
 sub imports { $_[0]->{imports} }
 sub version { $_[0]->{version} }
+
+# only the things from Module::Extract::Use::Moose have these
+sub mechanism { $_[0]->{mechanism} }
+sub role      { $_[0]->{role}      }
 }
 
 sub _list_contents {
