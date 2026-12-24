@@ -8,4 +8,7 @@ parents.t
 mechanism.t
 moose.t
 unfinished.t
+extract_modules.t
+extract_modules_fallback.t
+extract_modules_no_corelist.t
 rt/79273.t

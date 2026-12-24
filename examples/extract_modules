@@ -75,10 +75,13 @@ with C<use> or C<require>.
 =head1 DESCRIPTION
 
 This script does not execute the code in the files it examines. It
-uses the C<Module::Extract::Use> or C<Module::ExtractUse> modules
-which statically analyzes the source without compiling or running it.
-These modules cannot discover modules loaded dynamically through a
-string eval.
+uses C<Module::Extract::Use>, or C<Module::ExtractUse> if the first one
+isn't installed. Both statically analyze the source without compiling
+or running it.
+
+C<Module::Extract::Use> cannot discover modules loaded dynamically
+through a string eval. C<Module::ExtractUse> can find some of those, but
+it doesn't report the versions, so they aren't in the cpanfile output.
 
 =head2 Command-line options
 
@@ -117,34 +120,44 @@ sub run {
 		exit;
 		}
 
-	use Data::Dumper;
-	my( $object, $method, $sub );
+	die "The -e switch needs Module::CoreList\n"
+		if $opts{e} && ! eval { require Module::CoreList };
+
+	# use the first one of these that's installed
 	my @classes = qw( Module::Extract::Use Module::ExtractUse );
 	my %methods = (
-		'Module::Extract::Use' => [ 'get_modules_with_details', sub {
-			[ $_[0]->module, $_[0]->version ];
-			} ],
-		'Module::ExtractUse' => [ 'extract_use', sub {
-			say Dumper( \@_ );
-			[ $_[0], undef ];
-			} ],
+		'Module::Extract::Use' => sub {
+			my $details = Module::Extract::Use->new->get_modules_with_details( $_[0] );
+			map { [ $_->module, $_->version ] } @$details;
+			},
+		# the object remembers the modules from every file it reads, so
+		# this needs a new one each time. It doesn't know the versions.
+		'Module::ExtractUse' => sub {
+			my $object = Module::ExtractUse->new;
+			$object->extract_use( $_[0] );
+			# it also reports perl versions and names with variables
+			map  { [ $_, undef ] }
+			grep { /\A[a-z_]\w*(?:::\w+)*\z/i && ! /\Av[0-9]+\z/ }
+			sort $object->array;
+			},
 		);
 
+	my $get_modules;
 	foreach my $module ( @classes ) {
-		eval "require $module";
-		next if $@;
-		( $object, $method, $sub ) = ( $module->new, @{ $methods{$module} } );
+		next unless eval "require $module";
+		$get_modules = $methods{$module};
+		last;
 		}
 
 	die join(
 			"\n\t",
 			"Install one of these modules to make this program work:",
-			sort keys %methods
+			@classes
 			) . "\n"
-		unless defined $object;
+		unless defined $get_modules;
 
 	if( $opts{'b'} ) {
-		require Config;
+		use Config ();
 		my @dirs = split /\Q$Config::Config{'path_sep'}/, $ENV{'PATH'};
 
 		my @found_args;
@@ -155,13 +168,14 @@ sub run {
 				}
 
 			foreach my $dir ( @dirs ) {
-				print STDERR "Looking in $dir\n";
 				my $path = catfile $dir, $file;
 				if( -e $path ) {
 					push @found_args, $path;
 					next FILE;
 					}
 				}
+
+			print STDERR "Could not find $file\n";
 			}
 
 		@args = @found_args;
@@ -174,24 +188,23 @@ sub run {
 			next;
 			}
 
-		my @modules = $object->$method( $file );
-		my $ref = ref $modules[0] ? $modules[0] : \@modules;
-		my %Seen;
-		push @Grand_modules,
-			grep { ! $Seen{ $_->[0] }++ }
-			map { $sub->( $_ ) } @$ref;
+		my @modules = unique_modules( $get_modules->( $file ) );
 
 		# remove core modules
-		@Grand_modules =
+		@modules =
 			grep { ! defined Module::CoreList->first_release( $_->[0] ) }
-			@Grand_modules
+			@modules
 			if $opts{e};
+
+		push @Grand_modules, @modules;
 
 		next if $opts{j} || $opts{l} || $opts{0} || $opts{c}; # do these after
 
 		# Handle this here because we want the filename
-		long_list( $file, @Grand_modules )
+		long_list( $file, @modules )
 		}
+
+	@Grand_modules = unique_modules( @Grand_modules );
 
 	# Handle these options after going through all the files
 	   if( $opts{l} or $opts{0} ) { short_list( \%opts, @Grand_modules ) }
@@ -199,19 +212,35 @@ sub run {
 	elsif( $opts{c} )             { cpan_file(  \%opts, @Grand_modules ) }
 	}
 
+# keep one of each module, with the highest version that anything wants
+sub unique_modules {
+	my( @modules, %Seen );
+
+	foreach my $tuple ( @_ ) {
+		my( $module, $version ) = @$tuple;
+		push @modules, $Seen{$module} = [ $module ] unless $Seen{$module};
+
+		next unless defined $version;
+		my $highest = $Seen{$module}[1];
+		$Seen{$module}[1] = $version
+			if ! defined $highest
+				or eval { version->parse( $version ) > version->parse( $highest ) };
+		}
+
+	@modules;
+	}
+
 sub short_list {
-	state $Seen = {};
 	my $opts = shift;
 
 	my $glue = $opts->{0} ? "\000" : "\n";
 	print join( $glue,
-		grep( { ! $Seen->{$_}++ } sort map { $_->[0] } @_ ),
+		sort( map { $_->[0] } @_ ),
 		''
 		);
 	}
 
 sub json_list {
-	state $Seen = {};
 	my $opts = shift;
 
 	my $glue = $opts->{0} ? "\000" : "\n";
@@ -219,7 +248,6 @@ sub json_list {
 		"[\n\t",
 		join( ",\n\t",
 			map { qq("$_") }
-			grep { ! $Seen->{$_}++ }
 			sort
 			map { $_->[0] }
 			@_
@@ -228,7 +256,6 @@ sub json_list {
 	}
 
 sub cpan_file {
-	state $Seen = {};
 	my $opts = shift;
 
 	foreach my $module ( @_ ) {
@@ -255,14 +282,20 @@ sub long_list {
 				?
 				do {
 					my $v = Module::CoreList->first_release( $module );
-					$core++ if $v;
+					$v ? $core++ : $extern++;
 					$v ? " (first released with Perl $v)" : '';
 					}
 				:
-				do { $extern++; '' }
+				''
 		}
 
-	printf "%d module(s) in core, %d external module(s)\n\n", $core, $extern;
+	# without Module::CoreList, there's no way to know which are which
+	if( $corelist ) {
+		printf "%d module(s) in core, %d external module(s)\n\n", $core, $extern;
+		}
+	else {
+		printf "%d module(s)\n\n", scalar @modules;
+		}
 	}
 }
 

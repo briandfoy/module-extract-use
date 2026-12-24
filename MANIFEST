@@ -1,6 +1,7 @@
 Changes
 corpus/Mechanisms.pm
 corpus/MooseThings.pm
+corpus/OtherVersions.pm
 corpus/PackageImports.pm
 corpus/PackageVersion.pm
 corpus/Parents.pm
@@ -17,6 +18,9 @@ MANIFEST			This list of files
 MANIFEST.SKIP
 README.pod
 SECURITY.md
+t/extract_modules.t
+t/extract_modules_fallback.t
+t/extract_modules_no_corelist.t
 t/get_modules.t
 t/imports.t
 t/load.t
