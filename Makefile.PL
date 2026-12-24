@@ -84,7 +84,7 @@ my %WriteMakefile = (
 
 	'PREREQ_PM'     => {
 		'Getopt::Std'  => '0',
-		'PPI'          => '0',
+		'PPI'          => '1.205',
 		},
 
 	'META_MERGE' => {
