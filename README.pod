@@ -6,7 +6,7 @@
 
 =for HTML <a href="https://www.github.com/briandfoy/module-extract-use/actions?query=workflow%3Aubuntu"><img src="https://www.github.com/briandfoy/module-extract-use/workflows/ubuntu/badge.svg"></a>
 
-=for HTML <a href="https://www.github.com/briandfoy/module-extract-use/actions?query=workflow%3Awindows"><img src="https://www.github.com/briandfoy/module-extract-useworkflows/windows/badge.svg"></a>
+=for HTML <a href="https://www.github.com/briandfoy/module-extract-use/actions?query=workflow%3Awindows"><img src="https://www.github.com/briandfoy/module-extract-use/workflows/windows/badge.svg"></a>
 
 =for HTML <a href='https://coveralls.io/github/briandfoy/module-extract-use?branch=master'><img src='https://coveralls.io/repos/github/briandfoy/module-extract-use/badge.svg?branch=master' alt='Coverage Status' /></a>
 
@@ -80,7 +80,7 @@ reflect the state of the main repo and exist only for redundancy:
 
 =over 4
 
-=item * L<https://bitbucket.com/briandfoy/module-extract-use>
+=item * L<https://bitbucket.org/briandfoy/module-extract-use>
 
 =item * L<https://codeberg.org/briandfoy/module-extract-use>
 

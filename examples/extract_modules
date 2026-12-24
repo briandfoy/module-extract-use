@@ -27,47 +27,60 @@ with C<use> or C<require>.
 	# print a verbose text listing
 	$ extract_modules filename [...]
 	Modules required by examples/extract_modules:
-	 - Getopt::Std (first released with Perl 5)
-	 - Module::CoreList (first released with Perl 5.008009)
-	 - Pod::Usage (first released with Perl 5.006)
+	 - utf8 (first released with Perl 5.006)
+	 - open (first released with Perl 5.006)
 	 - strict (first released with Perl 5)
 	 - warnings (first released with Perl 5.006)
-	5 module(s) in core, 0 external module(s)
+	 - File::Spec::Functions (first released with Perl 5.00504)
+	 - Getopt::Std (first released with Perl 5)
+	 - Pod::Usage (first released with Perl 5.006)
+	 - Module::CoreList (first released with Perl 5.008009)
+	 - Config (first released with Perl 5.00307)
+	9 module(s) in core, 0 external module(s)
 
-	# print a succint list, one module per line
+	# print a succinct list, one module per line
 	$ extract_modules -l filename [...]
+	Config
+	File::Spec::Functions
 	Getopt::Std
 	Module::CoreList
 	Pod::Usage
 	open
 	strict
+	utf8
 	warnings
 
 	# print a succinct list, modules separated by null bytes
 	# you might like this with xargs -0
 	$ extract_modules -0 filename [...]
-	Getopt::StdModule::CoreListPod::Usageopenstrictwarnings
+	ConfigFile::Spec::FunctionsGetopt::StdModule::CoreListPod::Usageopenstrictutf8warnings
 
 	# print the modules list as JSON
 	$ extract_modules -j filename [...]
 	[
+		"Config",
+		"File::Spec::Functions",
 		"Getopt::Std",
 		"Module::CoreList",
 		"Pod::Usage",
 		"open",
 		"strict",
+		"utf8",
 		"warnings"
 	]
 
 	# print the modules list as a basic cpanfile
 	# https://metacpan.org/pod/cpanfile
 	$ extract_modules -c filename [...]
-	requires 'Getopt::Std', '1.23';
-	requires 'Module::CoreList';
-	requires 'Pod::Usage';
+	requires 'utf8';
 	requires 'open';
 	requires 'strict';
 	requires 'warnings';
+	requires 'File::Spec::Functions';
+	requires 'Getopt::Std';
+	requires 'Pod::Usage';
+	requires 'Module::CoreList';
+	requires 'Config';
 
 	# look for the file in PATH
 	$ extract_modules -b some_program

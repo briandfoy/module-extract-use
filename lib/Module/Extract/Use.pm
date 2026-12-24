@@ -56,6 +56,9 @@ load a module once (and may be faster):
 		...
 		}
 
+It does not find a C<require> that has parentheses, such as
+C<require(Foo)>.
+
 Additionally, it finds module names used with C<parent> and C<base>,
 either of which establishes an inheritance relationship:
 
@@ -126,11 +129,11 @@ sub init {
 
 =item get_modules( FILE )
 
-Returns a list of namespaces explicity use-d in FILE. Returns the
+Returns a list of namespaces explicitly use-d in FILE. Returns the
 empty list if the file does not exist or if it can't parse the file.
 
-Each used namespace is only in the list even if it is used multiple
-times in the file. The order of the list does not correspond to
+Each used namespace is only in the list once even if it is used
+multiple times in the file. The order of the list does not correspond to
 anything so don't use the order to infer anything.
 
 =cut
@@ -442,7 +445,8 @@ sub _version {
 
 =item error
 
-Return the error from the last call to C<get_modules>.
+Return the error from the last call to C<get_modules> or
+C<get_modules_with_details>.
 
 =cut
 
@@ -453,8 +457,6 @@ sub _clear_error { $_[0]->{error} = '' }
 sub error        { $_[0]->{error} }
 
 =back
-
-=head1 TO DO
 
 =head1 SEE ALSO
 
