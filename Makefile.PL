@@ -107,7 +107,7 @@ my %WriteMakefile = (
 			},
 		},
 
-	clean => { FILES => "$dist-*" },
+	clean => { FILES => "$dist-[0-9]* $dist-v[0-9]*" },
 	);
 
 sub arguments { \%WriteMakefile }
