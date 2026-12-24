@@ -7,7 +7,7 @@ use warnings;
 
 use base qw(Module::Extract::Use);
 
-our $VERSION = '1.055';
+our $VERSION = '1.056';
 
 =encoding utf8
 

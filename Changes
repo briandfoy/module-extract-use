@@ -1,5 +1,34 @@
 Revision history for Perl module Module::Extract::Use
 
+1.056 Not Released
+	* Add Module::Extract::Use::Moose, a subclass that also finds the
+	modules in extends and with (GitHub #14)
+	* Find the superclass in class Foo :isa(Bar)
+	* Each item has a new mechanism method that says what named the
+	module, such as use, require, or parent
+	* get_modules_with_details has one item for each module and
+	mechanism, and get_modules lists each module once. Before this,
+	some modules were in both lists twice.
+	* Fix the modules from parent and base:
+	- report every name in the import list, not just the first
+	- look at every use parent in the file, not just the first
+	- report the names that come with -norequire
+	* imports has all of the literal arguments, not just the first
+	* The version for use Foo v1.2.3 is now the text v1.2.3
+	* Don't report a module named "if" for $class->require if ...
+	* Don't die if the file ends with a bare use
+	* Require PPI 1.205
+	* Fix extract_modules:
+	- list only the modules from each file, without the ones from the
+	files before it
+	- count the external modules, which was always 0
+	- with -c, list each module once, with the highest version
+	- prefer Module::Extract::Use when Module::ExtractUse is also there
+	- with -e, say so if Module::CoreList is missing
+	- with -b, say which files aren't there, and don't show each directory
+	* extract_modules is now under the Artistic License 2.0, like the rest
+	of the distribution
+
 1.055 2026-04-18T13:51:30Z
 	* extract_modules can now search PATH for file
 

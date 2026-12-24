@@ -7,7 +7,7 @@ use strict;
 use warnings;
 no warnings;
 
-our $VERSION = '1.055';
+our $VERSION = '1.056';
 
 =encoding utf8
 
