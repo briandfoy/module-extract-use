@@ -324,7 +324,7 @@ brian d foy C<< <briandfoy@pobox.com> >>
 
 Copyright © 2009-2026, brian d foy <briandfoy@pobox.com>. All rights reserved.
 
-You can use this script under the same terms as Perl itself.
+This project is under the Artistic License 2.0.
 
 =head1 SEE ALSO
 
