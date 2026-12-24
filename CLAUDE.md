@@ -44,7 +44,6 @@ PPI and never runs it. This file is in the repo but isn't distributed.
 * `no Foo` counts, because it loads `Foo`.
 * `pragma` is PPI's guess, which is any all-lowercase name.
 * It doesn't look inside string evals.
-* Test::Prereq depends on `module` and `imports`.
 
 ## Settled decisions
 
