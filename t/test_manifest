@@ -4,5 +4,8 @@ pod_coverage.t
 get_modules.t
 imports.t
 versions.t
+parents.t
+mechanism.t
 moose.t
+unfinished.t
 rt/79273.t

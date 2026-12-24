@@ -21,7 +21,7 @@ my $file = catfile( qw(corpus PackageImports.pm) );
 ok( -e $file, "Test file [$file] is there" );
 
 my $details = $extor->get_modules_with_details( $file );
-is( scalar @$details, 10, 'There are the right number of hits' );
+is( scalar @$details, 12, 'There are the right number of hits' );
 #diag( Dumper( $details ) ); use Data::Dumper;
 
 is_deeply( $details, expected(), 'The data structures match' );
@@ -32,6 +32,7 @@ sub expected {
 	return  [
           {
 			'direct'  => 1,
+			'mechanism' => 'use',
             'pragma'  => '',
             'version' => undef,
             'imports' => [],
@@ -40,6 +41,7 @@ sub expected {
           },
           {
 			'direct'  => 1,
+			'mechanism' => 'use',
             'content' => 'use CGI qw(:standard);',
             'pragma'  => '',
             'version' => undef,
@@ -50,6 +52,7 @@ sub expected {
           },
           {
 			'direct'  => 1,
+			'mechanism' => 'use',
             'content' => 'use LWP::Simple 1.23 qw(getstore);',
             'pragma'  => '',
             'version' => '1.23',
@@ -60,6 +63,7 @@ sub expected {
           },
           {
 			'direct'  => 1,
+			'mechanism' => 'use',
             'content' => 'use File::Basename (\'basename\', \'dirname\');',
             'pragma'  => '',
             'version' => undef,
@@ -71,6 +75,7 @@ sub expected {
           },
           {
 			'direct'  => 1,
+			'mechanism' => 'use',
             'content' => 'use File::Spec::Functions qw(catfile rel2abs);',
             'pragma'  => '',
             'version' => undef,
@@ -82,6 +87,7 @@ sub expected {
           },
           {
 			'direct'  => 1,
+			'mechanism' => 'use',
             'content' => 'use autodie \':open\';',
             'pragma'  => 'autodie',
             'version' => undef,
@@ -92,6 +98,7 @@ sub expected {
           },
           {
 			'direct'  => 1,
+			'mechanism' => 'use',
             'content' => 'use strict q\'refs\';',
             'pragma'  => 'strict',
             'version' => undef,
@@ -102,6 +109,7 @@ sub expected {
           },
           {
 			'direct'  => 1,
+			'mechanism' => 'use',
             'content' => 'use warnings q<redefine>;',
             'pragma'  => 'warnings',
             'version' => undef,
@@ -112,6 +120,7 @@ sub expected {
           },
           {
 			'direct'  => 1,
+			'mechanism' => 'use',
             'content' => 'use Buster "brush";',
             'pragma'  => '',
             'version' => undef,
@@ -122,6 +131,7 @@ sub expected {
           },
           {
 			'direct'  => 1,
+			'mechanism' => 'use',
             'content' => 'use Mimi qq{string};',
             'pragma'  => '',
             'version' => undef,
@@ -129,6 +139,24 @@ sub expected {
                            'string'
                          ],
             'module'  => 'Mimi'
+          },
+          {
+			'direct'  => 1,
+			'mechanism' => 'use',
+            'content' => 'use Ginger \'one\', "two", qw(three four), -five;',
+            'pragma'  => '',
+            'version' => undef,
+            'imports' => [ qw(one two three four -five) ],
+            'module'  => 'Ginger'
+          },
+          {
+			'direct'  => 1,
+			'mechanism' => 'use',
+            'content' => 'use Roscoe dirname( \'not\' ) . \'this\', { nor => \'this\' }, \'just_this\';',
+            'pragma'  => '',
+            'version' => undef,
+            'imports' => [ qw(just_this) ],
+            'module'  => 'Roscoe'
           }
         ];
 

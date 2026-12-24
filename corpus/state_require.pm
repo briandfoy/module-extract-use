@@ -4,6 +4,9 @@ sub do_it {
 	}
 
 my $rc = require Mojo::Util;
+require Mojo::Util;
+
+$class->require if $x;	# Should not report 'if'.
 
 my %data = (
     require	=> 42,	# Should not report '=>'.

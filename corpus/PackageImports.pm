@@ -8,6 +8,8 @@ use strict q'refs';
 use warnings q<redefine>;
 use Buster "brush";
 use Mimi qq{string};
+use Ginger 'one', "two", qw(three four), -five;
+use Roscoe dirname( 'not' ) . 'this', { nor => 'this' }, 'just_this';
 
 my $cat = 'Buster';
 

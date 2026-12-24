@@ -46,7 +46,7 @@ subtest details => sub {
 	my %details = map { $_->module, $_ } @$details;
 
 	ok( $details{'Moose'}->direct, 'Moose is direct' );
-	is( $details{'Moose'}->mechanism, undef, 'Moose has no mechanism' );
+	is( $details{'Moose'}->mechanism, 'use', 'Moose comes from use' );
 	ok( ! $details{'Moose'}->role, 'Moose is not a role' );
 
 	foreach my $module ( @parents ) {

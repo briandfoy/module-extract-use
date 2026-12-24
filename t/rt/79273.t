@@ -30,6 +30,7 @@ sub expected {
 	return  [
 		{
 			'direct'  => 1,
+			'mechanism' => 'use',
 			'content' => q(use parent 'CGI::Snapp';),
 			'pragma'  => 'parent',
 			'version' => undef,
@@ -38,6 +39,7 @@ sub expected {
 		},
 		{
 			'direct'  => 1,
+			'mechanism' => 'use',
 			'content' => q(use Capture::Tiny 'capture';),
 			'pragma'  => '',
 			'version' => undef,
@@ -46,6 +48,7 @@ sub expected {
 		},
 		{
 			'direct'  => 0,
+			'mechanism' => 'parent',
 			'content' => 'use parent \'CGI::Snapp\';',
 			'pragma'  => '',
 			'version' => undef,

@@ -36,8 +36,8 @@ Module::Extract::Use - Discover the modules a module explicitly uses
 Extract the names of the modules used in a file using a static
 analysis. Since this module does not run code, it cannot find dynamic
 uses of modules, such as C<eval "require $class">. It only reports modules
-that the file loads directly or are in the import lists for L<parent>
-or L<base>.
+that the file loads directly, are in the import lists for L<parent>
+or L<base>, or are in the C<:isa> of a C<class>.
 
 The module can handle the conventional inclusion of modules with either
 C<use> or C<require> as the statement:
@@ -62,9 +62,14 @@ either of which establishes an inheritance relationship:
 	use parent qw(Foo);
 	use base qw(Foo);
 
-In the case of namespaces found in C<base> or C<parent>, the value of
-the C<direct> method is false. In all other cases, it is true. You
-can then skip those namespaces:
+It does this even with C<-norequire>, although nothing loads the module
+in that case. It also finds the superclass of a C<class>:
+
+	class Bar :isa(Foo) { ... }
+
+In the case of namespaces found in C<base>, C<parent>, or C<:isa>, the
+value of the C<direct> method is false. In all other cases, it is true.
+You can then skip those namespaces:
 
 	my $details = $extor->get_modules_with_details( $file );
 	foreach my $detail ( @$details ) {
@@ -137,25 +142,34 @@ sub get_modules {
 
 	my $details = $self->get_modules_with_details( $file );
 
-	my @modules = map { $_->module } @$details;
+	my %Seen;
+	my @modules = grep { ! $Seen{$_}++ } map { $_->module } @$details;
 
 	@modules;
 	}
 
 =item get_modules_with_details( FILE )
 
-Returns a list of hash references, one reference for each namespace
-explicitly use-d in FILE. Each reference has keys for:
+Returns an array reference of objects for the namespaces explicitly
+used in FILE. Each object has these methods:
 
-	namespace - the namespace, always defined
+	module    - the namespace, always defined
 	version   - defined if a module version was specified
 	imports   - an array reference to the import list
 	pragma    - true if the module thinks this namespace is a pragma
-	direct    - false if the module name came from parent or base
+	direct    - false if the module name came from parent, base, or :isa
+	mechanism - what named the module: use, no, require, parent, base,
+	            or isa
+	content   - the text that has the namespace
 
-Each used namespace is only in the list even if it is used multiple
-times in the file. The order of the list does not correspond to
-anything so don't use the order to infer anything.
+The import list has only the literal values, so it doesn't have the
+ones from variables or expressions.
+
+There's one object for each namespace and mechanism, so a file that has
+both C<use Foo> and C<use parent 'Foo'> has two for C<Foo>. If the same
+mechanism names it more than once, the object is for the first one. The
+order of the list does not correspond to anything so don't use the
+order to infer anything.
 
 =cut
 
@@ -199,13 +213,22 @@ sub _get_ppi_for_file {
 	#   my $rc = require Foo;
 	my $expression_loads = $self->_expression_load( $Document );
 
+	# this handles
+	#   class Foo :isa(Bar)
+	my $class_loads      = $self->_class_load( $Document );
+
 	# this handles anything that a subclass wants to add
 	my $extra_loads      = $self->_extra_load( $Document );
 
-	my @modules = map { @$_ }
+	# keep one for each way that something loads the module
+	my %Seen;
+	my @modules =
+		grep { ! $Seen{ $_->module }{ $_->mechanism }++ }
+		map { @$_ }
 		$regular_modules,
 		$isa_modules,
 		$expression_loads,
+		$class_loads,
 		$extra_loads
 		;
 
@@ -223,19 +246,22 @@ sub _regular_load {
 
 	return [] unless $modules;
 
-	my %Seen;
 	my @modules =
-		grep { ! $Seen{ $_->{module} }++ && $_->{module} }
 		map  {
+			# the arguments for a require are really things like a trailing if
+			my @arguments = $_->type eq 'require' ? () : $_->arguments;
 			my $hash = bless {
-				direct  => 1,
-				content => $_->content,
-				pragma  => $_->pragma,
-				module  => $_->module,
-				imports => [ $self->_list_contents( $_->arguments ) ],
-				version => eval{ $_->module_version->literal || ( undef ) },
+				direct    => 1,
+				mechanism => $_->type,
+				content   => $_->content,
+				pragma    => $_->pragma,
+				module    => $_->module,
+				imports   => [ $self->_list_contents( @arguments ) ],
+				version   => $self->_version( $_->module_version ),
 				}, 'Module::Extract::Use::Item';
-			} @$modules;
+			}
+		grep { $_->module }
+		@$modules;
 
 	\@modules;
 	}
@@ -247,15 +273,19 @@ sub _isa_load {
 			my $m = $_;
 			map {
 				bless {
-					content => $m->content,
-					pragma  => '',
-					direct  => 0,
-					module  => $_,
-					imports => [],
-					version => undef,
+					content   => $m->content,
+					pragma    => '',
+					direct    => 0,
+					mechanism => $m->module,
+					module    => $_,
+					imports   => [],
+					version   => undef,
 					}, 'Module::Extract::Use::Item';
-				} @{ $m->imports };
+				}
+			# skip options, such as -norequire, and interpolated names
+			grep { /\A[a-z_]\w*(?:::\w+)*\z/i } @{ $m->imports };
 			}
+		grep { $_->mechanism eq 'use' }
 		grep { $_->module eq 'parent' or $_->module eq 'base' }
 		@$modules;
 
@@ -267,9 +297,10 @@ sub _expression_load {
 
 	my $in_statements = $Document->find(
 		sub {
-			my $sib;
+			my( $sib, $prev );
 			$_[1]->isa( 'PPI::Token::Word' ) &&
 			$_[1]->content eq 'require' &&
+			! ( ( $prev = $_[1]->sprevious_sibling ) && $prev->content eq '->' ) &&
 			( $sib = $_[1]->snext_sibling() ) &&
 			$sib->isa( 'PPI::Token::Word' )
 			}
@@ -280,17 +311,74 @@ sub _expression_load {
 	my @modules =
 		map {
 			bless {
-				content => $_->parent->content,
-				pragma  => undef,
-				direct  => 1,
-				module  => $_->snext_sibling->content,
-				imports => [],
-				version => undef,
+				content   => $_->parent->content,
+				pragma    => undef,
+				direct    => 1,
+				mechanism => 'require',
+				module    => $_->snext_sibling->content,
+				imports   => [],
+				version   => undef,
 				}, 'Module::Extract::Use::Item';
 			}
 		@$in_statements;
 
 	\@modules;
+	}
+
+sub _class_load {
+	my( $self, $Document ) = @_;
+
+	my $isas = $Document->find(
+		sub {
+			my $sib;
+			$_[1]->isa( 'PPI::Token::Word' ) &&
+			$_[1]->content eq 'isa' &&
+			( $sib = $_[1]->snext_sibling ) &&
+			$sib->isa( 'PPI::Structure::List' ) &&
+			$self->_class_declaration( $_[1] )
+			}
+		);
+
+	return [] unless $isas;
+
+	my @modules =
+		map {
+			my( $module, $version ) =
+				map { $_->schildren }
+				$_->snext_sibling->schildren;
+			! $module ? () : bless {
+				content   => $self->_class_declaration( $_ ),
+				pragma    => '',
+				direct    => 0,
+				mechanism => 'isa',
+				module    => $module->content,
+				imports   => [],
+				version   => $self->_version( $version ),
+				}, 'Module::Extract::Use::Item';
+			}
+		@$isas;
+
+	\@modules;
+	}
+
+# PPI doesn't know about class, and puts the class body and anything
+# after it in the same statement. Go backward from the isa to get only
+# the text of its declaration, or undef if it isn't in one.
+sub _class_declaration {
+	my( $self, $isa ) = @_;
+
+	my $colon = $isa->sprevious_sibling;
+	return undef unless $colon && $colon->content =~ /:\z/;
+
+	my $text = $isa->content . $isa->snext_sibling->content;
+	my $node = $isa;
+	while( $node = $node->previous_sibling ) {
+		return undef if $node->isa( 'PPI::Structure::Block' ) or $node->content eq '?';
+		$text = $node->content . $text;
+		return $text if $node->isa( 'PPI::Token::Word' ) && $node->content eq 'class';
+		}
+
+	return undef;
 	}
 
 sub _extra_load { [] }
@@ -305,30 +393,51 @@ sub module  { $_[0]->{module}  }
 sub imports { $_[0]->{imports} }
 sub version { $_[0]->{version} }
 
-# only the things from Module::Extract::Use::Moose have these
 sub mechanism { $_[0]->{mechanism} }
+
+# only the things from Module::Extract::Use::Moose have this
 sub role      { $_[0]->{role}      }
 }
 
+# Only the arguments that are literals by themselves count, so this
+# ignores expressions such as $dir . '/lib'. PPI can die if the
+# code ends in the middle of a quote.
 sub _list_contents {
+	my( $self, @nodes ) = @_;
+
+	my @arguments = [];
+	foreach my $node ( @nodes ) {
+		if( $node->isa( 'PPI::Token::Operator' ) && $node->content =~ /\A(?:,|=>)\z/ ) {
+			push @arguments, [];
+			}
+		else {
+			push @{ $arguments[-1] }, $node;
+			}
+		}
+
+	map {
+		  $_->isa( 'PPI::Token::QuoteLike::Words' ) ? eval { $_->literal }
+		: $_->isa( 'PPI::Token::Quote' )            ? eval { $_->string }
+		: $_->isa( 'PPI::Token::Word' )             ? grep( { /\A-/ } $_->content )
+		: $_->isa( 'PPI::Structure::List' )         ? $self->_list_contents( $_->schildren )
+		: $_->isa( 'PPI::Statement' )               ? $self->_list_contents( $_->schildren )
+		:                                             ()
+		}
+	map { $_->[0] }
+	grep { @$_ == 1 }
+	@arguments;
+	}
+
+# The literal for a v-string is the unprintable string, so use its text.
+sub _version {
 	my( $self, $node ) = @_;
 
-	eval {
-		if( ! defined $node ) {
-			return;
-			}
-		elsif( $node->isa( 'PPI::Token::QuoteLike::Words' ) ) {
-			( $node->literal )
-			}
-		elsif( $node->isa( 'PPI::Structure::List' ) ) {
-			my $nodes = $node->find( sub{ $_[1]->isa( 'PPI::Token::Quote' ) } );
-			map { $_->string } @$nodes;
-			}
-		elsif( $node->isa( 'PPI::Token::Quote' ) ) {
-			( $node->string );
-			}
-	};
+	return undef unless $node && $node->isa( 'PPI::Token::Number' );
 
+	my $version = $node->isa( 'PPI::Token::Number::Version' )
+		? $node->content : $node->literal;
+
+	$version || undef;
 	}
 
 =item error

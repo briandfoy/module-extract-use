@@ -176,7 +176,10 @@ sub run {
 
 		my @modules = $object->$method( $file );
 		my $ref = ref $modules[0] ? $modules[0] : \@modules;
-		push @Grand_modules, map { $sub->( $_ ) } @$ref;
+		my %Seen;
+		push @Grand_modules,
+			grep { ! $Seen{ $_->[0] }++ }
+			map { $sub->( $_ ) } @$ref;
 
 		# remove core modules
 		@Grand_modules =

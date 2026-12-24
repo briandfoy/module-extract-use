@@ -23,7 +23,7 @@ Module::Extract::Use::Moose - Also discover the modules in extends and with
 
 	my $details = $extor->get_modules_with_details( $file );
 	foreach my $detail ( @$details ) {
-		next unless $detail->mechanism;
+		next unless $detail->mechanism =~ /\A(?:extends|with)\z/;
 		printf "%s comes from %s\n", $detail->module, $detail->mechanism;
 		}
 
@@ -39,8 +39,8 @@ L<Moose>, L<Moo>, and similar modules provide:
 
 It has the same methods as L<Module::Extract::Use>. In the results
 from C<get_modules_with_details>, these modules have a false value for
-C<direct>, just like the ones from L<parent> and L<base>, and values
-for two other methods:
+C<direct>, just like the ones from L<parent> and L<base>. Two other
+methods tell you more:
 
 	mechanism - the keyword that names the module, extends or with
 	role      - true if the module is a role (it came from with)
@@ -91,9 +91,7 @@ sub _extra_load {
 
 	return [] unless $keywords;
 
-	my %Seen;
 	my @modules =
-		grep { ! $Seen{ $_->{module} }++ }
 		map {
 			my $keyword = $_;
 			my( undef, @arguments ) = $keyword->parent->schildren;
@@ -133,11 +131,12 @@ sub _literal_names {
 			$nodes[0]->isa( 'PPI::Token::Operator' ) &&
 			$nodes[0]->content !~ /\A(?:,|=>|and|or|xor)\z/;
 
+		# PPI can die if the code ends in the middle of a quote
 		if( $node->isa( 'PPI::Token::QuoteLike::Words' ) ) {
-			push @names, $node->literal;
+			push @names, eval { $node->literal };
 			}
 		elsif( $node->isa( 'PPI::Token::Quote' ) ) {
-			push @names, $node->string;
+			push @names, eval { $node->string };
 			}
 		elsif( $node->isa( 'PPI::Structure::List' ) or $node->isa( 'PPI::Statement' ) ) {
 			unshift @nodes, $node->schildren;

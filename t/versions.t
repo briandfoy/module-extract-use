@@ -21,7 +21,7 @@ my $file = catfile( qw(corpus PackageVersion.pm) );
 ok( -e $file, "Test file [$file] is there" );
 
 my $details = $extor->get_modules_with_details( $file );
-is( scalar @$details, 3 );
+is( scalar @$details, 4 );
 
 my $first = $details->[0];
 foreach my $key ( keys %$first ) {
@@ -41,6 +41,7 @@ sub expected {
 	return  [
           {
             'direct'  => 1,
+            'mechanism' => 'use',
             'content' => 'use HTTP::Size 1.23;',
             'pragma'  => '',
             'version' => '1.23',
@@ -49,6 +50,7 @@ sub expected {
           },
           {
             'direct'  => 1,
+            'mechanism' => 'use',
             'content' => 'use YAML::Syck 1.54 qw(LoadFile);',
             'pragma'  => '',
             'version' => '1.54',
@@ -57,11 +59,21 @@ sub expected {
           },
           {
             'direct'  => 1,
+            'mechanism' => 'use',
             'content' => 'use LWP::Simple 6.1 qw(getstore);',
             'pragma'  => '',
             'version' => '6.1',
             'imports' => [ qw(getstore) ],
             'module'  => 'LWP::Simple'
+          },
+          {
+            'direct'  => 1,
+            'mechanism' => 'use',
+            'content' => 'use Dotted v1.2.3;',
+            'pragma'  => '',
+            'version' => 'v1.2.3',
+            'imports' => [],
+            'module'  => 'Dotted'
           }
         ];
 

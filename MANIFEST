@@ -1,7 +1,9 @@
 Changes
+corpus/Mechanisms.pm
 corpus/MooseThings.pm
 corpus/PackageImports.pm
 corpus/PackageVersion.pm
+corpus/Parents.pm
 corpus/Repeated.pm
 corpus/RT79273.pm
 corpus/state_require.pm
@@ -18,10 +20,13 @@ SECURITY.md
 t/get_modules.t
 t/imports.t
 t/load.t
+t/mechanism.t
 t/moose.t
+t/parents.t
 t/pod.t
 t/pod_coverage.t
 t/rt/79273.t
 t/test_manifest
+t/unfinished.t
 t/versions.t
 xt/changes.t
