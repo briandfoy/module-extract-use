@@ -45,12 +45,31 @@ for two other methods:
 	mechanism - the keyword that names the module, extends or with
 	role      - true if the module is a role (it came from with)
 
+=head2 Caveats
+
 This does not check that the file uses L<Moose> or something like it,
 and it only finds literal names at the start of the statement's
 arguments. It can't find names in variables or expressions.
 
 It ignores the options after a name, so C<version> is always undefined
 for these modules, even if there's a C<-version>.
+
+If the file has its own C<extends> or C<with> subroutine, this reports
+any strings that look like module names in its arguments.
+
+It misses some literal names:
+
+	Code                            Finds  Misses      Why
+	------------------------------  -----  ----------  ------------------------
+	with $x, 'A::A';                       A::A        stops at the variable
+	with 'A::A' . $x, 'B::B';              B::B        stops at the expression
+	with 'A::A', $x, 'B::B';        A::A   B::B        stops at the variable
+	with 'A::A' => $opts, 'B::B';   A::A   B::B        stops at the variable
+	with Foo => { ... };                   Foo         the name isn't quoted
+	with +( 'A::A', 'B::B' );              A::A, B::B  operator after with
+	$cond and with 'A::A';                 A::A        with isn't first
+	return with 'A::A';                    A::A        with isn't first
+	class Foo extends A::A { }             A::A        MooseX::Declare syntax
 
 =cut
 
