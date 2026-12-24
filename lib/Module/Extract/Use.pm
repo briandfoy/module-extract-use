@@ -474,7 +474,7 @@ brian d foy, C<< <briandfoy@pobox.com> >>
 
 =head1 COPYRIGHT AND LICENSE
 
-Copyright © 2008-2026, brian d foy C<< <briandfoy@pobox.com> >>. All rights reserved.
+Copyright © 2008-2027, brian d foy C<< <briandfoy@pobox.com> >>. All rights reserved.
 
 This project is under the Artistic License 2.0.
 
